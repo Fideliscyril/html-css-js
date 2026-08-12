@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#6c4df6">
+  <title>Learnaton — Authentication</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --primary: #6c4df6;
+      --primary-dark: #5638e8;
+      --text: #202124;
+      --muted: #777;
+      --border: #e5e5e5;
+      --bg: #f7f7fb;
+      --white: #fff;
+      --transition: 0.72s cubic-bezier(.77,0,.18,1);
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      overflow-x: hidden;
+    }
+
+    button, input {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .auth-shell {
+      width: min(1100px, 100%);
+      min-height: 650px;
+      background: var(--white);
+      border-radius: 28px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 24px 70px rgba(37, 29, 86, .14);
+    }
+
+    /* =========================================================
+       FORMS
+       ========================================================= */
+
+    .forms {
+      position: absolute;
+      inset: 0;
+      display: flex;
+    }
+
+    .form-panel {
+      width: 50%;
+      min-height: 100%;
+      padding: 55px clamp(30px, 6vw, 78px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: white;
+      transition:
+        transform var(--transition),
+        opacity .45s ease;
+    }
+
+    .form-inner {
+      width: min(390px, 100%);
+    }
+
+    .form-inner h1 {
+      font-size: clamp(30px, 4vw, 42px);
+      margin-bottom: 10px;
+      letter-spacing: -.8px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin-bottom: 28px;
+      line-height: 1.5;
+    }
+
+    .social-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .social-btn {
+      flex: 1;
+      height: 48px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      font-weight: 700;
+      transition: .2s ease;
+    }
+
+    .social-btn:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #999;
+      font-size: 13px;
+      margin: 18px 0;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: "";
+      height: 1px;
+      background: #ececec;
+      flex: 1;
+    }
+
+    .field {
+      margin-bottom: 15px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 7px;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      height: 51px;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      outline: none;
+      padding: 0 45px 0 15px;
+      background: #fff;
+      transition: .2s ease;
+    }
+
+    .input-wrap input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(108,77,246,.1);
+    }
+
+    .toggle-password {
+      position: absolute;
+      right: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 0;
+      background: transparent;
+      color: #777;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .submit-btn {
+      width: 100%;
+      height: 52px;
+      border: 0;
+      border-radius: 13px;
+      color: white;
+      background: var(--primary);
+      font-weight: 800;
+      margin-top: 8px;
+      position: relative;
+      overflow: hidden;
+      transition: .2s ease;
+    }
+
+    .submit-btn:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+    }
+
+    .submit-btn:disabled {
+      opacity: .72;
+      cursor: wait;
+      transform: none;
+    }
+
+    .switch-text {
+      text-align: center;
+      margin-top: 20px;
+      color: #777;
+      font-size: 14px;
+    }
+
+    .switch-link {
+      border: 0;
+      background: transparent;
+      color: var(--primary);
+      font-weight: 800;
+      margin-left: 4px;
+    }
+
+    .message {
+      min-height: 20px;
+      margin: 9px 0 0;
+      font-size: 13px;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .message.error {
+      color: #d83a3a;
+    }
+
+    .message.success {
+      color: #159447;
+    }
+
+    /* =========================================================
+       SLIDING PURPLE PANEL
+       This is the animation that moves when Login/Register
+       is clicked.
+       ========================================================= */
+
+    .overlay {
+      position: absolute;
+      z-index: 10;
+      top: 0;
+      right: 0;
+      width: 50%;
+      height: 100%;
+      background: var(--primary);
+      color: white;
+      overflow: hidden;
+      transition: transform var(--transition);
+    }
+
+    .auth-shell.register-mode .overlay {
+      transform: translateX(-100%);
+    }
+
+    .overlay-track {
+      width: 200%;
+      height: 100%;
+      display: flex;
+      transition: transform var(--transition);
+    }
+
+    .auth-shell.register-mode .overlay-track {
+      transform: translateX(-50%);
+    }
+
+    .overlay-side {
+      width: 50%;
+      flex: 0 0 50%;
+      min-height: 100%;
+      padding: 55px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .overlay-content {
+      width: min(360px, 100%);
+    }
+
+    .overlay-content h2 {
+      font-size: clamp(30px, 4vw, 43px);
+      margin-bottom: 14px;
+      letter-spacing: -.8px;
+    }
+
+    .overlay-content p {
+      color: rgba(255,255,255,.82);
+      line-height: 1.65;
+      margin-bottom: 27px;
+    }
+
+    .outline-btn {
+      min-width: 150px;
+      height: 48px;
+      border: 1px solid rgba(255,255,255,.75);
+      background: transparent;
+      color: white;
+      border-radius: 12px;
+      font-weight: 800;
+      transition: .2s ease;
+    }
+
+    .outline-btn:hover {
+      background: white;
+      color: var(--primary);
+      transform: translateY(-2px);
+    }
+
+    /* =========================================================
+       FORM MOVEMENT
+       ========================================================= */
+
+    .login-panel {
+      order: 1;
+      transform: translateX(0);
+      opacity: 1;
+    }
+
+    .register-panel {
+      order: 2;
+      transform: translateX(0);
+      opacity: 1;
+    }
+
+    .auth-shell.register-mode .login-panel {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+
+    .auth-shell.register-mode .register-panel {
+      transform: translateX(-100%);
+    }
+
+    /* =========================================================
+       LOADING
+       ========================================================= */
+
+    .loader {
+      width: 19px;
+      height: 19px;
+      border: 2px solid rgba(255,255,255,.4);
+      border-top-color: white;
+      border-radius: 50%;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 8px;
+      animation: spin .7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* =========================================================
+       ACCESSIBILITY / REDUCED MOTION
+       ========================================================= */
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+      }
+    }
+
+    /* =========================================================
+       TABLET
+       ========================================================= */
+
+    @media (max-width: 850px) {
+      body {
+        padding: 18px;
+      }
+
+      .auth-shell {
+        min-height: 620px;
+      }
+
+      .form-panel {
+        padding: 42px 35px;
+      }
+
+      .overlay-side {
+        padding: 35px;
+      }
+    }
+
+    /* =========================================================
+       MOBILE
+       ========================================================= */
+
+    @media (max-width: 680px) {
+      body {
+        padding: 0;
+        align-items: stretch;
+        background: white;
+      }
+
+      .auth-shell {
+        min-height: 100vh;
+        width: 100%;
+        border-radius: 0;
+        box-shadow: none;
+        overflow: hidden;
+      }
+
+      .forms {
+        position: relative;
+        min-height: 100vh;
+        display: block;
+      }
+
+      .form-panel {
+        width: 100%;
+        min-height: 100vh;
+        padding: 115px 25px 40px;
+        position: absolute;
+        inset: 0;
+        transition:
+          transform .62s cubic-bezier(.77,0,.18,1),
+          opacity .4s ease;
+      }
+
+      .login-panel {
+        transform: translateX(0);
+      }
+
+      .register-panel {
+        transform: translateX(100%);
+      }
+
+      .auth-shell.register-mode .login-panel {
+        transform: translateX(-100%);
+      }
+
+      .auth-shell.register-mode .register-panel {
+        transform: translateX(0);
+        opacity: 1;
+      }
+
+      .overlay {
+        z-index: 20;
+        width: 100%;
+        height: 92px;
+        top: 0;
+        right: auto;
+        left: 0;
+        transform: none !important;
+        border-radius: 0 0 24px 24px;
+      }
+
+      .overlay-track {
+        width: 200%;
+        height: 100%;
+        transition: transform .62s cubic-bezier(.77,0,.18,1);
+      }
+
+      .auth-shell.register-mode .overlay-track {
+        transform: translateX(-50%);
+      }
+
+      .overlay-side {
+        min-height: 92px;
+        height: 92px;
+        padding: 12px 22px;
+      }
+
+      .overlay-content {
+        width: 100%;
+      }
+
+      .overlay-content h2 {
+        font-size: 21px;
+        margin-bottom: 3px;
+      }
+
+      .overlay-content p {
+        display: none;
+      }
+
+      .outline-btn {
+        position: absolute;
+        right: 20px;
+        top: 23px;
+        height: 44px;
+        min-width: 105px;
+        font-size: 13px;
+      }
+
+      .form-inner h1 {
+        font-size: 32px;
+      }
+
+      .social-row {
+        gap: 7px;
+      }
+
+      .social-btn {
+        font-size: 13px;
+      }
+    }
+
+    @media (max-width: 390px) {
+      .form-panel {
+        padding-left: 18px;
+        padding-right: 18px;
+      }
+
+      .form-inner h1 {
+        font-size: 29px;
+      }
+
+      .overlay-content h2 {
+        font-size: 19px;
+      }
+
+      .outline-btn {
+        min-width: 94px;
+        right: 13px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="auth-shell" id="authShell">
+
+    <!-- ======================================================
+         LOGIN FORM
+         ====================================================== -->
+    <section class="forms">
+
+      <div class="form-panel login-panel">
+        <div class="form-inner">
+
+          <h1>Welcome Back</h1>
+          <p class="subtitle">Login to continue to your Learnaton account.</p>
+
+          <div class="social-row">
+            <button class="social-btn" type="button">Google</button>
+            <button class="social-btn" type="button">Facebook</button>
+          </div>
+
+          <div class="divider">or continue with email</div>
+
+          <form id="loginForm" novalidate>
+
+            <div class="field">
+              <label for="loginEmail">Email</label>
+              <div class="input-wrap">
+                <input
+                  id="loginEmail"
+                  type="email"
+                  autocomplete="email"
+                  placeholder="you@example.com"
+                  required
+                >
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="loginPassword">Password</label>
+              <div class="input-wrap">
+                <input
+                  id="loginPassword"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="Enter your password"
+                  required
+                >
+                <button class="toggle-password" type="button" data-target="loginPassword">
+                  SHOW
+                </button>
+              </div>
+            </div>
+
+            <button class="submit-btn" id="loginBtn" type="submit">
+              Login
+            </button>
+
+            <div class="message" id="loginMessage"></div>
+          </form>
+
+          <p class="switch-text">
+            Don't have an account?
+            <button class="switch-link" type="button" data-mode="register">
+              Register
+            </button>
+          </p>
+
+        </div>
+      </div>
+
+
+      <!-- ======================================================
+           REGISTER FORM
+           ====================================================== -->
+
+      <div class="form-panel register-panel">
+        <div class="form-inner">
+
+          <h1>Create Account</h1>
+          <p class="subtitle">Create your Learnaton account to get started.</p>
+
+          <div class="social-row">
+            <button class="social-btn" type="button">Google</button>
+            <button class="social-btn" type="button">Facebook</button>
+          </div>
+
+          <div class="divider">or register with email</div>
+
+          <form id="registerForm" novalidate>
+
+            <div class="field">
+              <label for="registerName">Full name</label>
+              <div class="input-wrap">
+                <input
+                  id="registerName"
+                  type="text"
+                  autocomplete="name"
+                  placeholder="Your full name"
+                  maxlength="100"
+                  required
+                >
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="registerEmail">Email</label>
+              <div class="input-wrap">
+                <input
+                  id="registerEmail"
+                  type="email"
+                  autocomplete="email"
+                  placeholder="you@example.com"
+                  maxlength="100"
+                  required
+                >
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="registerPassword">Password</label>
+              <div class="input-wrap">
+                <input
+                  id="registerPassword"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="At least 8 characters"
+                  minlength="8"
+                  required
+                >
+                <button class="toggle-password" type="button" data-target="registerPassword">
+                  SHOW
+                </button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="confirmPassword">Confirm password</label>
+              <div class="input-wrap">
+                <input
+                  id="confirmPassword"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="Repeat your password"
+                  minlength="8"
+                  required
+                >
+                <button class="toggle-password" type="button" data-target="confirmPassword">
+                  SHOW
+                </button>
+              </div>
+            </div>
+
+            <button class="submit-btn" id="registerBtn" type="submit">
+              Create account
+            </button>
+
+            <div class="message" id="registerMessage"></div>
+          </form>
+
+          <p class="switch-text">
+            Already have an account?
+            <button class="switch-link" type="button" data-mode="login">
+              Login
+            </button>
+          </p>
+
+        </div>
+      </div>
+
+    </section>
+
+
+    <!-- ======================================================
+         ANIMATED OVERLAY
+         ====================================================== -->
+
+    <aside class="overlay">
+
+      <div class="overlay-track">
+
+        <div class="overlay-side">
+          <div class="overlay-content">
+            <h2>Hello, Learner!</h2>
+            <p>
+              New to Learnaton? Create your account and start your journey.
+            </p>
+
+            <button class="outline-btn" type="button" data-mode="register">
+              Register
+            </button>
+          </div>
+        </div>
+
+        <div class="overlay-side">
+          <div class="overlay-content">
+            <h2>Welcome Back!</h2>
+            <p>
+              Already have an account? Login and continue where you left off.
+            </p>
+
+            <button class="outline-btn" type="button" data-mode="login">
+              Login
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+  </main>
+
+
+  <script>
+    /*
+      ============================================================
+      LEARNATON AUTH FRONTEND
+      Completely self-contained.
+      No CDN.
+      No external JavaScript.
+      No external CSS.
+      ============================================================
+    */
+
+    const authShell = document.getElementById("authShell");
+
+    const loginForm = document.getElementById("loginForm");
+    const registerForm = document.getElementById("registerForm");
+
+    const loginBtn = document.getElementById("loginBtn");
+    const registerBtn = document.getElementById("registerBtn");
+
+    const loginMessage = document.getElementById("loginMessage");
+    const registerMessage = document.getElementById("registerMessage");
+
+    /*
+      Change this to your Express server when you're ready.
+
+      Your current backend:
+      http://localhost:5000
+    */
+    const API_URL = "http://localhost:5000";
+
+
+    /* =========================================================
+       LOGIN / REGISTER PANEL ANIMATION
+       ========================================================= */
+
+    function showRegister() {
+      authShell.classList.add("register-mode");
+
+      clearMessage(loginMessage);
+      clearMessage(registerMessage);
+
+      /*
+        The CSS handles the actual sliding animation.
+        We only change one class here.
+      */
+    }
+
+    function showLogin() {
+      authShell.classList.remove("register-mode");
+
+      clearMessage(loginMessage);
+      clearMessage(registerMessage);
+    }
+
+    document.querySelectorAll("[data-mode]").forEach(button => {
+      button.addEventListener("click", () => {
+        const mode = button.dataset.mode;
+
+        if (mode === "register") {
+          showRegister();
+        } else {
+          showLogin();
+        }
+      });
+    });
+
+
+    /* =========================================================
+       PASSWORD VISIBILITY
+       ========================================================= */
+
+    document.querySelectorAll(".toggle-password").forEach(button => {
+      button.addEventListener("click", () => {
+
+        const input = document.getElementById(button.dataset.target);
+
+        if (input.type === "password") {
+          input.type = "text";
+          button.textContent = "HIDE";
+        } else {
+          input.type = "password";
+          button.textContent = "SHOW";
+        }
+      });
+    });
+
+
+    /* =========================================================
+       MESSAGES
+       ========================================================= */
+
+    function clearMessage(element) {
+      element.textContent = "";
+      element.className = "message";
+    }
+
+    function showMessage(element, text, type) {
+      element.textContent = text;
+      element.className = "message " + type;
+    }
+
+
+    /* =========================================================
+       LOADING STATE
+       ========================================================= */
+
+    function setLoading(button, loading, text) {
+
+      if (loading) {
+        button.disabled = true;
+
+        button.dataset.originalText = button.innerHTML;
+
+        button.innerHTML =
+          '<span class="loader"></span>' + text;
+
+      } else {
+        button.disabled = false;
+
+        button.innerHTML = button.dataset.originalText || text;
+      }
+    }
+
+
+    /* =========================================================
+       REGISTER
+       ========================================================= */
+
+    registerForm.addEventListener("submit", async event => {
+
+      event.preventDefault();
+
+      clearMessage(registerMessage);
+
+      const name =
+        document.getElementById("registerName").value.trim();
+
+      const email =
+        document.getElementById("registerEmail").value.trim();
+
+      const password =
+        document.getElementById("registerPassword").value;
+
+      const confirmPassword =
+        document.getElementById("confirmPassword").value;
+
+
+      /* Validation */
+
+      if (name.length < 2) {
+        showMessage(
+          registerMessage,
+          "Please enter your full name.",
+          "error"
+        );
+        return;
+      }
+
+      if (!email || !email.includes("@")) {
+        showMessage(
+          registerMessage,
+          "Please enter a valid email.",
+          "error"
+        );
+        return;
+      }
+
+      if (password.length < 8) {
+        showMessage(
+          registerMessage,
+          "Password must be at least 8 characters.",
+          "error"
+        );
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        showMessage(
+          registerMessage,
+          "Passwords do not match.",
+          "error"
+        );
+        return;
+      }
+
+
+      /*
+        IMPORTANT:
+
+        Your CURRENT Express endpoint only accepts:
+        name + email
+
+        It does NOT yet securely handle passwords.
+
+        Therefore this request intentionally sends only
+        name and email.
+
+        After we add bcrypt/password hashing to Express,
+        change this request to include password.
+      */
+
+      setLoading(registerBtn, true, "Creating...");
+
+      try {
+
+        const response = await fetch(`${API_URL}/users`, {
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json"
+          },
+
+          body: JSON.stringify({
+            name,
+            email
+          })
+        });
+
+
+        const data = await response.json();
+
+
+        if (!response.ok) {
+
+          throw new Error(
+            data.message || "Registration failed."
+          );
+
+        }
+
+
+        showMessage(
+          registerMessage,
+          "Account created successfully!",
+          "success"
+        );
+
+
+        registerForm.reset();
+
+
+        /*
+          Give the user a moment to see success,
+          then move to login using the same animated
+          transition from the video.
+        */
+
+        setTimeout(() => {
+
+          showLogin();
+
+          const loginEmail =
+            document.getElementById("loginEmail");
+
+          loginEmail.value = email;
+
+          loginEmail.focus();
+
+        }, 900);
+
+
+      } catch (error) {
+
+        console.error(error);
+
+        showMessage(
+          registerMessage,
+          error.message ||
+          "Could not connect to the server.",
+          "error"
+        );
+
+      } finally {
+
+        setLoading(registerBtn, false, "Create account");
+
+      }
+
+    });
+
+
+    /* =========================================================
+       LOGIN
+       ========================================================= */
+
+    loginForm.addEventListener("submit", async event => {
+
+      event.preventDefault();
+
+      clearMessage(loginMessage);
+
+      const email =
+        document.getElementById("loginEmail").value.trim();
+
+      const password =
+        document.getElementById("loginPassword").value;
+
+
+      if (!email || !email.includes("@")) {
+
+        showMessage(
+          loginMessage,
+          "Please enter a valid email.",
+          "error"
+        );
+
+        return;
+      }
+
+
+      if (!password) {
+
+        showMessage(
+          loginMessage,
+          "Please enter your password.",
+          "error"
+        );
+
+        return;
+      }
+
+
+      /*
+        Your backend does not have a /login route yet.
+
+        The UI is ready, but we will connect this properly
+        after implementing secure password authentication.
+      */
+
+      setLoading(loginBtn, true, "Logging in...");
+
+      try {
+
+        const response = await fetch(`${API_URL}/login`, {
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json"
+          },
+
+          body: JSON.stringify({
+            email,
+            password
+          })
+        });
+
+
+        const data = await response.json();
+
+
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Login failed."
+          );
+        }
+
+
+        showMessage(
+          loginMessage,
+          "Login successful!",
+          "success"
+        );
+
+
+        /*
+          Later we'll save the authentication token
+          securely and redirect to your dashboard.
+        */
+
+
+      } catch (error) {
+
+        console.error(error);
+
+        showMessage(
+          loginMessage,
+          error.message ||
+          "Login endpoint is not available yet.",
+          "error"
+        );
+
+      } finally {
+
+        setLoading(loginBtn, false, "Login");
+
+      }
+
+    });
+
+
+    /*
+      ============================================================
+      OFFLINE UI TEST
+
+      The interface itself works completely offline.
+
+      Registration/login network requests obviously require
+      your local Express server to be running.
+
+      Start your backend with:
+
+      node index.js
+
+      Then open this HTML file.
+
+      ============================================================
+    */
+  </script>
+
+</body>
+</html>
